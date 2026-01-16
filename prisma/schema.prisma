@@ -1,0 +1,78 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  UNKNOWN
+}
+
+enum Interest {
+  MALE
+  FEMALE
+  ALL
+}
+
+enum QueueStatus {
+  WAITING
+  MATCHED
+  CANCELED
+}
+
+model UserSession {
+  id        String   @id @default(cuid())
+  nickname  String
+  gender    Gender   @default(UNKNOWN)
+  createdAt DateTime @default(now())
+
+  tickets   QueueTicket[]
+  roomsA    Room[]    @relation("RoomA")
+  roomsB    Room[]    @relation("RoomB")
+  messages  Message[]
+}
+
+model QueueTicket {
+  id        String      @id @default(cuid())
+  userId    String
+  interest  Interest    @default(ALL)
+  status    QueueStatus @default(WAITING)
+  roomId    String?
+  createdAt DateTime    @default(now())
+
+  user      UserSession @relation(fields: [userId], references: [id])
+  room      Room?       @relation(fields: [roomId], references: [id])
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+model Room {
+  id        String   @id @default(cuid())
+  userAId   String
+  userBId   String
+  createdAt DateTime @default(now())
+
+  userA     UserSession @relation("RoomA", fields: [userAId], references: [id])
+  userB     UserSession @relation("RoomB", fields: [userBId], references: [id])
+  messages  Message[]
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  roomId    String
+  senderId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  room      Room        @relation(fields: [roomId], references: [id])
+  sender    UserSession @relation(fields: [senderId], references: [id])
+
+  @@index([roomId, createdAt])
+}
